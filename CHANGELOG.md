@@ -11,12 +11,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - Reworked domain uploads with better feedback
-- Frontend (ai) rewrite from Bootstrap-Vue-Next to native Vuetify with dark mode and color schemes
 - Speed up admin pages by a lot
 - Improved compatibility with ADR, removed OperationResponse in favor of another way of sharing status messages
 
 ### Removed
-- Session status and logout are now only handed via Allauth, /session endpoints have been removed 
+- Session status and logout are now only handed via Allauth, /session endpoints have been removed
 
 ## V5.2.0 - 1 september 2026
 

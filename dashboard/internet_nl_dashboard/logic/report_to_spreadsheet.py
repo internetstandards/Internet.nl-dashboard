@@ -14,7 +14,8 @@ from openpyxl.styles import Font, PatternFill
 from websecmap import tldextract
 from websecmap.reporting.diskreport import retrieve_report
 
-from dashboard.internet_nl_dashboard.logic import FIELD_TO_CATEGORY_MAP  # pylint: disable=duplicate-code
+from dashboard.internet_nl_dashboard.logic import FIELD_TO_CATEGORY_MAP, \
+    MAIL_TLS_PQ_FIELDS  # pylint: disable=duplicate-code
 from dashboard.internet_nl_dashboard.logic import (
     MAIL_AUTH_CATEGORY,
     MAIL_AUTH_FIELDS,
@@ -30,6 +31,7 @@ from dashboard.internet_nl_dashboard.logic import (
     MAIL_TLS_CERTIFICATE_FIELDS,
     MAIL_TLS_DANE_FIELDS,
     MAIL_TLS_TLS_FIELDS,
+    MAIL_TLS_PQ_FIELDS,
     WEB_APPSECPRIV_CATEGORY,
     WEB_APPSECPRIV_FIELDS,
     WEB_DNSSEC_CATEGORY,
@@ -46,6 +48,7 @@ from dashboard.internet_nl_dashboard.logic import (
     WEB_TLS_DANE_FIELDS,
     WEB_TLS_HTTP_FIELDS,
     WEB_TLS_TLS_FIELDS,
+    WEB_TLS_PQ_FIELDS,
 )
 from dashboard.internet_nl_dashboard.logic.internet_nl_translations import get_po_as_dictionary_v2, translate_field
 from dashboard.internet_nl_dashboard.models import Account, TaggedUrlInUrllist, Url, UrlListReport
@@ -76,6 +79,7 @@ SANE_COLUMN_ORDER = {
         "tls": WEB_TLS_CATEGORY
         + WEB_TLS_HTTP_FIELDS
         + WEB_TLS_TLS_FIELDS
+        + WEB_TLS_PQ_FIELDS
         + WEB_TLS_CERTIFICATE_FIELDS
         + WEB_TLS_DANE_FIELDS,
         # Added 24th of May 2019
@@ -90,7 +94,8 @@ SANE_COLUMN_ORDER = {
         "dnssec": MAIL_DNSSEC_CATEGORY + MAIL_DNSSEC_FIELDS,
         "auth": MAIL_AUTH_CATEGORY + MAIL_AUTH_FIELDS,
         # perhaps split these into multiple groups.
-        "tls": MAIL_TLS_CATEGORY + MAIL_TLS_TLS_FIELDS + MAIL_TLS_CERTIFICATE_FIELDS + MAIL_TLS_DANE_FIELDS,
+        "tls": MAIL_TLS_CATEGORY + MAIL_TLS_TLS_FIELDS + MAIL_TLS_PQ_FIELDS +
+               MAIL_TLS_CERTIFICATE_FIELDS + MAIL_TLS_DANE_FIELDS,
         "rpki": MAIL_RPKI_CATEGORY + MAIL_RPKI_FIELDS,
         # #358 MAIL_LEGACY_CATEGORY is useless
         "legacy": MAIL_LEGACY_FIELDS,

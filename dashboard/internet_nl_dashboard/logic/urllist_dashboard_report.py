@@ -18,7 +18,8 @@ from websecmap.reporting.report import (
     statistics_over_url_calculation,
 )
 
-from dashboard.internet_nl_dashboard.logic import MAIL_CATEGORIES  # pylint: disable=duplicate-code
+from dashboard.internet_nl_dashboard.logic import MAIL_CATEGORIES, WEB_TLS_CATEGORY, \
+    WEB_TLS_PQ_FIELDS  # pylint: disable=duplicate-code
 from dashboard.internet_nl_dashboard.logic import (
     MAIL_AUTH_FIELDS,
     MAIL_DNSSEC_FIELDS,
@@ -28,6 +29,7 @@ from dashboard.internet_nl_dashboard.logic import (
     MAIL_TLS_CERTIFICATE_FIELDS,
     MAIL_TLS_DANE_FIELDS,
     MAIL_TLS_TLS_FIELDS,
+    MAIL_TLS_PQ_FIELDS,
     WEB_APPSECPRIV_CATEGORY,
     WEB_APPSECPRIV_FIELDS,
     WEB_DNSSEC_CATEGORY,
@@ -43,6 +45,7 @@ from dashboard.internet_nl_dashboard.logic import (
     WEB_TLS_DANE_FIELDS,
     WEB_TLS_HTTP_FIELDS,
     WEB_TLS_TLS_FIELDS,
+    WEB_TLS_PQ_FIELDS,
 )
 from dashboard.internet_nl_dashboard.models import AccountInternetNLScan, UrlList, UrlListReport
 
@@ -55,6 +58,7 @@ urllist_report_content = {
     + MAIL_DNSSEC_FIELDS
     + MAIL_TLS_CERTIFICATE_FIELDS
     + MAIL_TLS_TLS_FIELDS
+    + MAIL_TLS_PQ_FIELDS
     + MAIL_TLS_DANE_FIELDS
     + MAIL_AUTH_FIELDS
     + MAIL_RPKI_FIELDS
@@ -78,6 +82,7 @@ urllist_report_content = {
     + WEB_TLS_HTTP_FIELDS
     + WEB_TLS_TLS_FIELDS
     + WEB_TLS_CERTIFICATE_FIELDS
+    + WEB_TLS_PQ_FIELDS
     + WEB_TLS_DANE_FIELDS
     + WEB_APPSECPRIV_CATEGORY
     + WEB_APPSECPRIV_FIELDS

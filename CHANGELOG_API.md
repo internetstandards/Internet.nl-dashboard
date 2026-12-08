@@ -6,7 +6,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## V1.1.0
 
-- All calls now adhere to the ADR standard. Instead of returning an "operationresponse", status fields are now shared inside
+- All calls now adhere to the ADR standard, removing OperationResponse but sharing the status on the designed location.
 - Session status and logout are now only handed via Allauth, /session endpoints have been removed
 
 ## V1.0.2 - aug 2026
