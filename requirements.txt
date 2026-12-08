@@ -36,6 +36,8 @@ botocore==1.43.19
     #   s3transfer
 botocore-stubs==1.43.14
     # via types-boto3
+brotli==1.2.1
+    # via websecmap
 bs4==0.0.2
     # via websecmap
 cachebox==5.2.3
@@ -122,7 +124,9 @@ django==5.2.14
     #   jsonfield
     #   websecmap
 django-activity-stream==2.0.0
-    # via -r requirements.in
+    # via
+    #   -r requirements.in
+    #   websecmap
 django-admin-rangefilter==0.13.5
     # via websecmap
 django-advanced-filters==2.0.0
@@ -254,10 +258,14 @@ lxml==6.1.1
     #   xmlsec
 markdown==3.10.2
     # via -r requirements.in
+markdown-it-py==4.3.0
+    # via rich
 matplotlib-inline==0.2.2
     # via ipython
 maxminddb==3.1.1
     # via geoip2
+mdurl==0.1.2
+    # via markdown-it-py
 msgpack==1.1.2
     # via kombu
 multidict==6.7.1
@@ -371,6 +379,7 @@ pygments==2.20.0
     # via
     #   ipython
     #   ipython-pygments-lexers
+    #   rich
 pyjwt[crypto]==2.13.0
     # via
     #   -r requirements.in
@@ -387,8 +396,6 @@ python-dotenv==1.2.2
     # via -r requirements.in
 python-magic==0.4.27
     # via -r requirements.in
-python-masscan==1.0.0
-    # via websecmap
 python-monkey-business==1.1.0
     # via django-nested-admin
 python-nmap==0.7.1
@@ -430,6 +437,8 @@ requests-file==3.0.1
 requests-toolbelt @ git+https://github.com/requests/toolbelt@c73ad2c204a2e0cd5617a836ac536d5e06778ab0
     # via -r requirements.in
 retry==0.9.2
+    # via websecmap
+rich==15.0.0
     # via websecmap
 s3transfer==0.18.0
     # via boto3
@@ -524,9 +533,9 @@ wassima==2.1.0
     # via niquests
 wcwidth==0.7.0
     # via prompt-toolkit
-websecmap @ git+https://gitlab.com/internet-cleanup-foundation/web-security-map@76c3d781d2bcdcd58d2fdb554c5e773742715537
+websecmap @ git+https://gitlab.com/internet-cleanup-foundation/web-security-map@69bb06cadb9bef1d66d27322aa6625d2a0e3772d
     # via -r requirements.in
-wikidata @ git+https://gitlab.com/internet-cleanup-foundation/python-wikidata.git@0.9.0-1
+wikidata @ https://gitlab.com/internet-cleanup-foundation/python-wikidata/-/archive/10e917f391d6670d0fcda73e819626dbaed02004/python-wikidata-10e917f391d6670d0fcda73e819626dbaed02004.tar.gz
     # via websecmap
 xlrd==2.0.2
     # via pyexcel-xls
