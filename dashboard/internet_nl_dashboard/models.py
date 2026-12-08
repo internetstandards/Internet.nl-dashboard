@@ -9,7 +9,7 @@ from cryptography.fernet import Fernet
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.db import models
-from django.utils.timezone import now
+from django.utils.timezone import now as timezone_now
 from django_countries.fields import CountryField
 from jsonfield import JSONField
 from requests.auth import HTTPBasicAuth
@@ -396,8 +396,8 @@ class DomainBatch(models.Model):
     total = models.PositiveIntegerField(default=0)
     processed = models.PositiveIntegerField(default=0)
     worker_token = models.CharField(max_length=36, blank=True)
-    created_on = models.DateTimeField(default=now)
-    updated_on = models.DateTimeField(default=now)
+    created_on = models.DateTimeField(default=timezone_now)
+    updated_on = models.DateTimeField(default=timezone_now)
 
 
 class DomainBatchItem(models.Model):

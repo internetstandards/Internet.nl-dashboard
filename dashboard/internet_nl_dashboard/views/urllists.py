@@ -313,7 +313,6 @@ def add_tags_operation(request, urllist_id: int, data: AddTagsInputSchema):
         url_ids=data.url_ids,
         tag=data.tag,
     )
-    return None
 
 
 @router.put(
@@ -342,7 +341,6 @@ def add_tag_operation(request, urllist_id: int, url_id: int, data: TagInputSchem
         url_ids=[url_id],
         tag=data.tag,
     )
-    return None
 
 
 @router.delete("/{urllist_id}/urls/{url_id}/tags/{tag}", response={204: None})
@@ -353,7 +351,6 @@ def remove_tag_operation(request, urllist_id: int, url_id: int, tag: str):
         url_ids=[url_id],
         tag=tag,
     )
-    return None
 
 
 @router.delete(

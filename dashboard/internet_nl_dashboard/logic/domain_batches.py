@@ -48,6 +48,7 @@ from dashboard.internet_nl_dashboard.problems import ApiError, DocumentedApiErro
 log = logging.getLogger(__name__)
 REJECTED = ("invalid", "unresolvable", "limit")
 LEASE = timedelta(minutes=15)
+NO_WORKER_LEASE = ""
 CHUNK_SIZE = 32
 
 
@@ -596,7 +597,7 @@ def retry_batch(account: Account, batch_id: int) -> dict:
         ):
             raise ApiError(409, "Another batch is being added to this account. Please wait for it to finish.")
         claimed = DomainBatch.objects.filter(id=batch.id, status=batch.status, updated_on=batch.updated_on).update(
-            status="queued", worker_token="", updated_on=now()
+            status="queued", worker_token=NO_WORKER_LEASE, updated_on=now()
         )
         if not claimed:
             raise ApiError(409, "The batch state changed. Refresh its progress.")
@@ -616,7 +617,7 @@ def cancel_batch(account: Account, batch_id: int) -> None:
         if batch.status == "completed":
             raise ApiError(409, "Completed domain batches cannot be cancelled.")
         batch.status = "cancelled"
-        batch.worker_token = ""
+        batch.worker_token = NO_WORKER_LEASE
         batch.message = "Processing cancelled. Domains and tags already added remain in the list."
         batch.updated_on = now()
         batch.save(update_fields=["status", "worker_token", "message", "updated_on"])

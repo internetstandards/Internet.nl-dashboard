@@ -146,8 +146,10 @@ def save_instant_account_and_user(request, data: InstantAccountAndUserCreationSc
 
     try:
         validate_email(data.new_email_address)
-    except ValidationError:
-        raise ApiError(400, "Invalid email address.", ProblemType.INVALID_EMAIL_ADDRESS, field="new_email_address")
+    except ValidationError as error:
+        raise ApiError(
+            400, "Invalid email address.", ProblemType.INVALID_EMAIL_ADDRESS, field="new_email_address"
+        ) from error
 
     if Account.objects.all().filter(name=data.new_account_name).exists():
         raise ApiError(

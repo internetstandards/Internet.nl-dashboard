@@ -641,7 +641,6 @@ STORAGES = {
         "BACKEND": "django.core.files.storage.FileSystemStorage",
         "OPTIONS": {"base_url": MEDIA_URL},
     },
-
     # mandated by WSM
     "map_data_cache": {
         "BACKEND": "django.core.files.storage.FileSystemStorage",

@@ -124,13 +124,13 @@ def save_user_settings(dashboarduser_id, data: SaveUserSettingsInputSchema | dic
         email_field = forms.EmailField()
         try:
             email_field.clean(data["mail_preferred_mail_address"])
-        except ValidationError:
+        except ValidationError as error:
             raise ApiError(
                 400,
                 "The email address is invalid.",
                 ProblemType.INVALID_EMAIL_ADDRESS,
                 field="mail_preferred_mail_address",
-            )
+            ) from error
 
     user.first_name = data["first_name"]
     user.last_name = data["last_name"]
@@ -140,5 +140,3 @@ def save_user_settings(dashboarduser_id, data: SaveUserSettingsInputSchema | dic
     user.dashboarduser.mail_preferred_language = data["mail_preferred_language"]
     user.dashboarduser.mail_send_mail_after_scan_finished = data["mail_send_mail_after_scan_finished"]
     user.dashboarduser.save()
-
-    return None

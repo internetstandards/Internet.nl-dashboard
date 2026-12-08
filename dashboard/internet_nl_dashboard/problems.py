@@ -146,12 +146,12 @@ def problem_response(
     body = problem_details(status, detail, problem_type=problem_type, errors=errors)
     if extensions:
         # RFC 9457 extensions add domain information without overriding standard members.
+        # Pydantic's class descriptor returns a dict at runtime.
+        # pylint: disable-next=unsupported-membership-test
         body.update({name: value for name, value in extensions.items() if name not in ProblemSchema.model_fields})
-    return JsonResponse(
-        body,
-        status=status,
-        content_type="application/problem+json",
-    )
+    response = JsonResponse(body, status=status)
+    response["Content-Type"] = "application/problem+json"
+    return response
 
 
 class DashboardApiProblemMiddleware:

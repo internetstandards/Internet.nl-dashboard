@@ -29,4 +29,3 @@ def unsubscribe_(request, feed, unsubscribe_code):
 @router.post("/unsubscriptions", response={204: None})
 def unsubscribe_api(request, data: UnsubscribeSchema):
     mail.unsubscribe(data.feed, data.unsubscribe_code)
-    return None

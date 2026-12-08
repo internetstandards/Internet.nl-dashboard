@@ -322,8 +322,6 @@ def save_ad_hoc_tagged_report(account: Account, report_id: int, tags: List[str],
 
     store_report(report.pk, "UrlListReport", tmp_calculation)
 
-    return None
-
 
 @raises(AdHocReportNotFound)
 def ad_hoc_tagged_report(account: Account, report_id: int, tags: List[str], at_when: Optional[datetime]):

@@ -390,8 +390,6 @@ def scan_now(account, urllist_id: int) -> None:
     urllist.last_manual_scan = datetime.now(timezone.utc)
     urllist.save()
 
-    return None
-
 
 def scan_urllist_now_ignoring_business_rules(urllist: UrlList):
     my_urllist = UrlList.objects.all().filter(pk=urllist.id).first()
@@ -403,8 +401,6 @@ def scan_urllist_now_ignoring_business_rules(urllist: UrlList):
 
     my_urllist.last_manual_scan = datetime.now(timezone.utc)
     my_urllist.save()
-
-    return None
 
 
 def get_url(new_url_string: str):
@@ -485,8 +481,6 @@ def delete_list(account: Account, urllist_id: int) -> None:
 
     # Sprinkling an activity stream action.
     action.send(account, verb="deleted list", target=urllist, public=False)
-
-    return None
 
 
 def get_scan_status_of_list(account: Account, list_id: int) -> UrlListScanStatusResponseSchema:
