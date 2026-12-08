@@ -221,11 +221,12 @@ def test_domain_addition_is_accepted_for_background_validation(signed_in):
 def test_start_scan_accepts_work_and_reports_state_conflicts(signed_in):
     client, account, _ = signed_in
     urllist = UrlList.objects.create(account=account)
-    with patch.object(UrlList, "is_scan_now_available", return_value=True), patch.object(
-        Account, "connect_to_internet_nl_api", return_value=True
-    ), patch.object(Account, "decrypt_password", return_value=""), patch(
-        "dashboard.internet_nl_dashboard.logic.domains.initialize_scan"
-    ) as start:
+    with (
+        patch.object(UrlList, "is_scan_now_available", return_value=True),
+        patch.object(Account, "connect_to_internet_nl_api", return_value=True),
+        patch.object(Account, "decrypt_password", return_value=""),
+        patch("dashboard.internet_nl_dashboard.logic.domains.initialize_scan") as start,
+    ):
         response = client.post(f"/api/v1/urllists/{urllist.id}/scans")
     assert response.status_code == 202, "Starting asynchronous work should return Accepted."
     assert start.call_count == 1, "Accepted work must actually be scheduled."
@@ -239,13 +240,13 @@ def test_discovery_retains_resource_state(signed_in):
     urllist = UrlList.objects.create(account=account)
     url = f"/api/v1/urllists/{urllist.id}/www-subdomain-discovery"
     body = assert_problem(client.get(url), 404)
-    assert body["type"] == ProblemType.DISCOVERY_NOT_STARTED, (
-        "An unstarted discovery should identify the initial state."
-    )
+    assert (
+        body["type"] == ProblemType.DISCOVERY_NOT_STARTED
+    ), "An unstarted discovery should identify the initial state."
     missing = assert_problem(client.get("/api/v1/urllists/999999/www-subdomain-discovery"), 404)
-    assert missing["type"] == ProblemType.LIST_NOT_FOUND, (
-        "A missing list must be distinguishable from an unstarted scan."
-    )
+    assert (
+        missing["type"] == ProblemType.LIST_NOT_FOUND
+    ), "A missing list must be distinguishable from an unstarted scan."
     urllist.urls.add(Url.add("example.com"))
     with patch("dashboard.internet_nl_dashboard.logic.domain_batches.process_domain_batch.send"):
         response = client.post(url)
@@ -253,9 +254,9 @@ def test_discovery_retains_resource_state(signed_in):
     assert response.json()["stage"] == "validation", "Discovered domains must use the shared batch process."
     assert "success" not in response.json(), "Discovery data should have no operation envelope."
     response = client.get(f"/api/v1/urllists/domain-batches/{response.json()['id']}")
-    assert response.status_code == 200 and response.json()["status"] == "queued", (
-        "Polling must return durable batch state."
-    )
+    assert (
+        response.status_code == 200 and response.json()["status"] == "queued"
+    ), "Polling must return durable batch state."
 
 
 def test_upload_acceptance_returns_the_batch_identifier(signed_in):
@@ -288,9 +289,9 @@ def test_known_spreadsheet_storage_failures_are_service_unavailable(signed_in, p
     ):
         response = client.post(path, {"file": upload})
     body = assert_problem(response, 503)
-    assert body["type"] == ProblemType.SPREADSHEET_STORAGE_UNAVAILABLE, (
-        "Known storage outages should have a specific problem type."
-    )
+    assert (
+        body["type"] == ProblemType.SPREADSHEET_STORAGE_UNAVAILABLE
+    ), "Known storage outages should have a specific problem type."
     assert "private storage path" not in body["detail"], "Storage internals must not be exposed in the response."
     assert schedule.call_count == 0, "An upload must not be scheduled when its file could not be saved."
 
@@ -316,9 +317,9 @@ def test_spreadsheet_queue_outage_is_service_unavailable_and_marks_upload_failed
         schedule.side_effect = RuntimeError("private broker connection")
         response = client.post("/api/v1/urllists/import-spreadsheets", {"file": upload})
     body = assert_problem(response, 503)
-    assert body["type"] == ProblemType.SPREADSHEET_QUEUE_UNAVAILABLE, (
-        "A broker outage should be reported as temporary unavailability."
-    )
+    assert (
+        body["type"] == ProblemType.SPREADSHEET_QUEUE_UNAVAILABLE
+    ), "A broker outage should be reported as temporary unavailability."
     assert "private broker" not in body["detail"], "Broker connection details must remain on the server."
     log = DomainBatch.objects.get()
     assert log.status == "failed", "An unscheduled upload must not remain indefinitely in the initializing state."
@@ -349,10 +350,13 @@ def test_missing_spreadsheet_is_invalid_input_not_a_service_failure(signed_in):
 )
 def test_subdomain_suggestion_dependency_failures_are_explicit(signed_in, failure, status, problem_type):
     client, _, _ = signed_in
-    with patch(
-        "dashboard.internet_nl_dashboard.logic.domains.tldextract.extract",
-        return_value=SimpleNamespace(domain="example", suffix="com"),
-    ), patch("dashboard.internet_nl_dashboard.logic.domains.requests.get") as upstream:
+    with (
+        patch(
+            "dashboard.internet_nl_dashboard.logic.domains.tldextract.extract",
+            return_value=SimpleNamespace(domain="example", suffix="com"),
+        ),
+        patch("dashboard.internet_nl_dashboard.logic.domains.requests.get") as upstream,
+    ):
         if isinstance(failure, int):
             upstream.return_value.status_code = failure
         elif isinstance(failure, requests.exceptions.JSONDecodeError):
@@ -368,10 +372,13 @@ def test_subdomain_suggestion_dependency_failures_are_explicit(signed_in, failur
 
 def test_subdomain_suggestions_reject_invalid_domains_as_bad_requests(signed_in):
     client, _, _ = signed_in
-    with patch(
-        "dashboard.internet_nl_dashboard.logic.domains.tldextract.extract",
-        return_value=SimpleNamespace(domain="", suffix=""),
-    ), patch("dashboard.internet_nl_dashboard.logic.domains.requests.get") as upstream:
+    with (
+        patch(
+            "dashboard.internet_nl_dashboard.logic.domains.tldextract.extract",
+            return_value=SimpleNamespace(domain="", suffix=""),
+        ),
+        patch("dashboard.internet_nl_dashboard.logic.domains.requests.get") as upstream,
+    ):
         response = client.get("/api/v1/urllists/1/url-suggestions", {"domain": "invalid"})
     body = assert_problem(response, 400)
     assert (
@@ -405,9 +412,11 @@ def test_signup_errors_and_acceptance_use_http_status(db, client):
     body = assert_problem(client.post("/api/v1/signup", {"form_data": form}, content_type="application/json"), 400)
     assert body["type"] == ProblemType.INVALID_CAPTCHA, "Invalid captcha should retain its problem type."
     form["captcha"] = 42
-    with patch("dashboard.internet_nl_dashboard.views.signup.sleep"), patch(
-        "dashboard.internet_nl_dashboard.views.signup.send_backoffice_mail_async"
-    ), patch("dashboard.internet_nl_dashboard.views.signup.send_signup_received_mail_to_requester"):
+    with (
+        patch("dashboard.internet_nl_dashboard.views.signup.sleep"),
+        patch("dashboard.internet_nl_dashboard.views.signup.send_backoffice_mail_async"),
+        patch("dashboard.internet_nl_dashboard.views.signup.send_signup_received_mail_to_requester"),
+    ):
         response = client.post("/api/v1/signup", {"form_data": form}, content_type="application/json")
     assert response.status_code == 202, "Queued application notifications should return Accepted."
 
@@ -475,8 +484,9 @@ def resolve_openapi_response(schema, response):
             "$ref"
         }, "A response reference must not have ignored description/content/header siblings."
         prefix = "#/components/responses/"
-        assert response["$ref"].startswith(prefix), "Shared responses should use local component references."
-        return schema["components"]["responses"][response["$ref"][len(prefix) :]]
+        reference = response["$ref"]
+        assert reference.startswith(prefix), "Shared responses should use local component references."
+        return schema["components"]["responses"][reference.removeprefix(prefix)]
     return response
 
 
@@ -614,19 +624,19 @@ def test_declared_errors_with_the_same_status_are_all_documented():
 def test_openapi_explains_expected_domain_failures(client, path, method, statuses, description_fragments):
     schema = client.get("/api/v1/openapi.json").json()
     responses = schema["paths"][path][method]["responses"]
-    assert {str(status) for status in statuses} <= set(responses), (
-        "Expected domain outcomes must be explicit in OpenAPI."
-    )
+    assert {str(status) for status in statuses} <= set(
+        responses
+    ), "Expected domain outcomes must be explicit in OpenAPI."
     for status, fragment in description_fragments.items():
-        assert fragment in responses[str(status)]["description"], (
-            "Each domain failure must explain its endpoint-specific cause."
-        )
+        assert (
+            fragment in responses[str(status)]["description"]
+        ), "Each domain failure must explain its endpoint-specific cause."
     for status, response in responses.items():
         if int(status) >= 400:
             response = resolve_openapi_response(schema, response)
-            assert set(response["content"]) == {"application/problem+json"}, (
-                "Every error should advertise its actual media type."
-            )
+            assert set(response["content"]) == {
+                "application/problem+json"
+            }, "Every error should advertise its actual media type."
 
 
 def test_openapi_reuses_shared_errors_and_retains_domain_overrides(client):

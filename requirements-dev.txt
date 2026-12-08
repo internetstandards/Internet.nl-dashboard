@@ -195,7 +195,7 @@ defusedxml==0.7.1
     #   odfpy
     #   python3-openid
 diff-match-patch==20241021
-    # via
+    # viatest_http_responses
     #   -c requirements.txt
     #   django-import-export
 dill==0.4.1

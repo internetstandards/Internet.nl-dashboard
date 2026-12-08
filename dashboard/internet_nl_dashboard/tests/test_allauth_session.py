@@ -108,7 +108,9 @@ def test_allauth_openapi_documents_dashboard_fields(client):
     response = client.get("/api/v1/allauth/openapi.json")
     assert response.status_code == 200, "The customized headless schema must remain available."
     properties = response.json()["components"]["schemas"]["User"]["properties"]
-    assert {"account_id", "account_name", "is_superuser"} <= properties.keys(), (
-        "The schema must include dashboard fields."
-    )
+    assert {
+        "account_id",
+        "account_name",
+        "is_superuser",
+    } <= properties.keys(), "The schema must include dashboard fields."
     assert "distinct from the user ID" in properties["account_id"]["description"], "Account IDs must be unambiguous."

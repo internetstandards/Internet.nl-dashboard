@@ -131,9 +131,9 @@ def test_exhausted_endpoint_tasks_enqueue_the_group_terminal_message(monkeypatch
         message.actor_name == scan_internet_nl_per_account.endpoint_discovery_pipeline_finished.actor_name
         for message in broker.enqueued
     ), "expected exhausted tasks to skip to the successful endpoint discovery finalizer"
-    assert all(message.options["group_completion_uuid"] == "group-id" for message in broker.enqueued), (
-        "expected recovered finalizers to retain the Dramatiq group barrier metadata"
-    )
+    assert all(
+        message.options["group_completion_uuid"] == "group-id" for message in broker.enqueued
+    ), "expected recovered finalizers to retain the Dramatiq group barrier metadata"
 
 
 def test_endpoint_discovery_completion_ignores_stale_callbacks(db):

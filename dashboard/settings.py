@@ -132,6 +132,7 @@ INSTALLED_APPS = [
     "websecmap.scanners_internet_nl_dns_endpoints",
     "websecmap.scanners_internet_nl_web",
     "websecmap.scanners_internet_nl_mail",
+    "websecmap.scanners_certificate_trust",
     "websecmap.rescan",
     "websecmap.fullscan",
     "websecmap.housekeeping",
@@ -599,7 +600,7 @@ CORS_ALLOWED_ORIGINS = [
     os.environ.get("CORS_ALLOWED_DOMAIN", "https://dashboard.internet.nl"),
     "http://localhost:5173",
     "http://localhost:5174",
-    "http://192.168.1.207:5173"
+    "http://192.168.1.207:5173",
 ]
 
 # as soon as this is set, the vue post stuff doesn't work anymore.
@@ -638,6 +639,14 @@ STORAGES = {
         "BACKEND": "django.core.files.storage.FileSystemStorage",
         "OPTIONS": {"base_url": MEDIA_URL},
     },
+
+    # mandated by WSM
+    "map_data_cache": {
+        "BACKEND": "django.core.files.storage.FileSystemStorage",
+        "OPTIONS": {
+            "allow_overwrite": True,
+        },
+    },
 }
 
 # required from django 4.0
@@ -664,6 +673,7 @@ if not os.path.isdir(FULL_REPORT_STORAGE_DIR):
 # WSM settings
 NETWORK_SUPPORTS_IPV4 = env_bool("NETWORK_SUPPORTS_IPV4", True)
 NETWORK_SUPPORTS_IPV6 = env_bool("NETWORK_SUPPORTS_IPV6", False)
+WEBSECMAP_PLUS_INSTALLED = False
 
 # Since Django 5.2, it's a good warning for beginning developers, it's noise if you're around for a while
 # https://adamj.eu/tech/2025/06/27/django-hide-development-server-warning/
