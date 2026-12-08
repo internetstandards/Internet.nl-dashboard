@@ -16,7 +16,9 @@ from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.contrib.auth.models import Group, User
 from django.contrib.contenttypes.models import ContentType
 from django.contrib.humanize.templatetags.humanize import naturaltime
+from django.core.exceptions import PermissionDenied
 from django.db.models import Count, Max, Q, Subquery
+from django.http import Http404, HttpResponseRedirect
 from django.utils.html import format_html
 from django.utils.safestring import mark_safe
 from django_celery_beat.admin import PeriodicTaskAdmin, PeriodicTaskForm
@@ -639,6 +641,9 @@ class DashboardScanActionsMixin:
 @admin.register(AccountInternetNLScan)
 class AccountInternetNLScanAdmin(DashboardScanActionsMixin, ImportExportModelAdmin, admin.ModelAdmin):
 
+    class Media:
+        css = {"all": ("css/account_scan_admin.css",)}
+
     def get_queryset(self, request):
         qs = super().get_queryset(request)
 
@@ -659,6 +664,8 @@ class AccountInternetNLScanAdmin(DashboardScanActionsMixin, ImportExportModelAdm
 
     list_display = (
         "id",
+        "rollback_button",
+        "progress_button",
         "account",
         "account__name",
         "state",
@@ -684,6 +691,49 @@ class AccountInternetNLScanAdmin(DashboardScanActionsMixin, ImportExportModelAdm
     )
 
     readonly_fields = ("account", "scan", "urllist")
+
+    def get_list_display(self, request):
+        columns = super().get_list_display(request)
+        if self.has_change_permission(request):
+            return columns
+        return tuple(column for column in columns if column not in ("rollback_button", "progress_button"))
+
+    def changelist_view(self, request, extra_context=None):
+        if request.method != "POST" or (row_action := request.POST.get("_scan_row_action")) is None:
+            return super().changelist_view(request, extra_context)
+
+        action_name, _, scan_id = row_action.partition(":")
+        actions = {"attempt_rollback": self.attempt_rollback, "progress_scan": self.progress_scan}
+        action = actions.get(action_name)
+        if action is None or not self.has_change_permission(request):
+            raise PermissionDenied
+
+        scan = self.get_object(request, scan_id)
+        if scan is None:
+            raise Http404("Dashboard scan not found.")
+        if not self.has_change_permission(request, scan):
+            raise PermissionDenied
+
+        action(request, self.get_queryset(request).filter(id=scan.id))
+        return HttpResponseRedirect(request.get_full_path())
+
+    @staticmethod
+    @admin.display(description="Rollback")
+    def rollback_button(obj):
+        return format_html(
+            '<button type="submit" class="button scan-row-action" name="_scan_row_action" '
+            'value="attempt_rollback:{}">Rollback</button>',
+            obj.id,
+        )
+
+    @staticmethod
+    @admin.display(description="Progress")
+    def progress_button(obj):
+        return format_html(
+            '<button type="submit" class="button scan-row-action" name="_scan_row_action" '
+            'value="progress_scan:{}">Progress</button>',
+            obj.id,
+        )
 
     @staticmethod
     def account__name(obj):

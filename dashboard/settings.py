@@ -319,6 +319,8 @@ TOOLS = {"organizations": {"import_data_dir": ""}}
 # Encrypted fields
 FIELD_ENCRYPTION_KEY: bytes = get_field_encryption_key_from_file_or_env()
 
+# Celery passes the log level to spawned workers as a numeric string.
+celery_log_level = os.getenv("CELERY_LOG_LEVEL") or "INFO"
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
@@ -361,7 +363,7 @@ LOGGING = {
         },
         "celery.app.trace": {
             "handlers": ["console"],
-            "level": os.getenv("CELERY_LOG_LEVEL", "INFO"),
+            "level": int(celery_log_level) if celery_log_level.isdecimal() else celery_log_level,
         },
         # logging defaults to INFO, DEBUG logging is enabled in development using .envrc
         "dashboard": {
@@ -671,6 +673,7 @@ if not os.path.isdir(FULL_REPORT_STORAGE_DIR):
 
 
 # WSM settings
+DISABLE_CACHE = env_bool("DISABLE_CACHE")
 NETWORK_SUPPORTS_IPV4 = env_bool("NETWORK_SUPPORTS_IPV4", True)
 NETWORK_SUPPORTS_IPV6 = env_bool("NETWORK_SUPPORTS_IPV6", False)
 WEBSECMAP_PLUS_INSTALLED = False

@@ -1,16 +1,21 @@
 # SPDX-License-Identifier: Apache-2.0
+from unittest.mock import Mock, call
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
+from django.conf import settings
 from django.contrib import admin
 from django.contrib.admin.options import IncorrectLookupParameters
-from django.contrib.auth.models import User
+from django.contrib.auth.models import Permission, User
 from django.template.loader import render_to_string
+from django.test import Client
+from django.urls import reverse
 from django.utils import timezone
 from websecmap.organizations.models import Url
 from websecmap.scanners.models import Endpoint
 from websecmap.scanners_internet_nl_web.models import InternetNLV2Scan
 
+from dashboard.internet_nl_dashboard import admin as dashboard_admin
 from dashboard.internet_nl_dashboard.admin import InputListFilter
 from dashboard.internet_nl_dashboard.models import (
     Account,
@@ -241,3 +246,67 @@ def test_scan_admin_supports_pending_scans_without_internetnl_scan(db, admin_req
     response = admin.site._registry[AccountInternetNLScan].changelist_view(admin_request)
     response.render()
     assert response.status_code == 200, "Pending scans should display before an Internet.nl scan has been assigned."
+
+
+@pytest.mark.parametrize(("action", "label"), (("attempt_rollback", "Rollback"), ("progress_scan", "Progress")))
+def test_scan_admin_row_buttons_enqueue_only_the_clicked_scan(admin_user, admin_records, monkeypatch, action, label):
+    rollback = Mock()
+    progress = Mock()
+    monkeypatch.setattr(dashboard_admin.recover_and_retry, "apply_async", rollback)
+    monkeypatch.setattr(dashboard_admin, "progress_running_scan", progress)
+    client = Client(enforce_csrf_checks=True)
+    client.force_login(admin_user)
+    scan, other_scan = admin_records[:2]
+    url = reverse("admin:internet_nl_dashboard_accountinternetnlscan_changelist") + "?state=finished"
+    button_value = f"{action}:{scan.id}"
+
+    response = client.get(url)
+    assert response.status_code == 200, "Staff with change permission should be able to open the scan list."
+    columns = response.context["cl"].list_display
+    after_id = columns.index("id") + 1
+    assert (columns[after_id], columns[after_id + 1]) == (
+        "rollback_button",
+        "progress_button",
+    ), "Rollback and Progress should appear directly after ID."
+    html = response.content.decode()
+    assert "css/account_scan_admin.css" in html, "The scan list should load its compact button stylesheet."
+    assert (
+        f'class="button scan-row-action" name="_scan_row_action" value="{button_value}">{label}</button>' in html
+    ), "The compact button must submit its row's scan and the corresponding action."
+    post_data = {"_scan_row_action": button_value, "_selected_action": [other_scan.id]}
+    response = client.post(url, post_data)
+    assert response.status_code == 403, "The admin must reject a row action without a CSRF token."
+    assert not rollback.called and not progress.called, "The rejected request must not start any tasks."
+
+    response = client.post(url, post_data, HTTP_X_CSRFTOKEN=client.cookies[settings.CSRF_COOKIE_NAME].value)
+    assert (
+        response.status_code == 302 and response.headers["Location"] == url
+    ), "After enqueueing, return to the same filtered list."
+    assert rollback.call_args_list == (
+        [call([scan.id])] if action == "attempt_rollback" else []
+    ), "Rollback must enqueue only the clicked scan and only when selected."
+    assert progress.call_args_list == (
+        [call(scan.id)] if action == "progress_scan" else []
+    ), "Progress must build tasks for only the clicked scan and only when selected."
+    assert progress.return_value.apply_async.call_args_list == (
+        [call()] if action == "progress_scan" else []
+    ), "The progress button must enqueue the tasks returned by the existing action."
+
+
+def test_scan_admin_row_buttons_require_change_permission(client, admin_records, monkeypatch):
+    user = User.objects.create_user(username="scan-viewer", is_staff=True)
+    permission = Permission.objects.get(
+        content_type__app_label="internet_nl_dashboard", codename="view_accountinternetnlscan"
+    )
+    user.user_permissions.add(permission)
+    client.force_login(user)
+    rollback = Mock()
+    monkeypatch.setattr(dashboard_admin.recover_and_retry, "apply_async", rollback)
+    url = reverse("admin:internet_nl_dashboard_accountinternetnlscan_changelist")
+
+    response = client.get(url)
+    assert response.status_code == 200, "Staff with view permission should still be able to see the scan list."
+    assert b"_scan_row_action" not in response.content, "The scan buttons require change permission to display."
+    response = client.post(url, {"_scan_row_action": f"attempt_rollback:{admin_records[0].id}"})
+    assert response.status_code == 403, "A direct POST must also enforce change permission."
+    assert not rollback.called, "Staff with view permission must not be able to queue a rollback via a row action."
