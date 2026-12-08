@@ -6,8 +6,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## V1.1.0
 
-All calls now adhere to the ADR standard. Instead of returning an "operationresponse", status fields are now shared inside
-
+- All calls now adhere to the ADR standard. Instead of returning an "operationresponse", status fields are now shared inside
+- Session status and logout are now only handed via Allauth, /session endpoints have been removed
 
 ## V1.0.2 - aug 2026
 The tagging API has been fixed, bulk tags are possible again. (#681)

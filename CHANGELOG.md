@@ -4,6 +4,20 @@ All notable changes to this project will be documented in this file. For changes
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## V5.3.0 - 9 december 2026
+
+### Added
+- Post Quantum Crypto key exchange support test
+
+### Changed
+- Reworked domain uploads with better feedback
+- Frontend (ai) rewrite from Bootstrap-Vue-Next to native Vuetify with dark mode and color schemes
+- Speed up admin pages by a lot
+- Improved compatibility with ADR, removed OperationResponse in favor of another way of sharing status messages
+
+### Removed
+- Session status and logout are now only handed via Allauth, /session endpoints have been removed 
+
 ## V5.2.0 - 1 september 2026
 
 ### Added
