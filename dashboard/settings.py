@@ -132,6 +132,7 @@ INSTALLED_APPS = [
     "websecmap.scanners_internet_nl_dns_endpoints",
     "websecmap.scanners_internet_nl_web",
     "websecmap.scanners_internet_nl_mail",
+    "websecmap.scanners_certificate_trust",
     "websecmap.rescan",
     "websecmap.fullscan",
     "websecmap.housekeeping",
@@ -173,6 +174,7 @@ if OIDC_ENABLED:
 SITE_ID = 1
 
 MIDDLEWARE = [
+    "dashboard.internet_nl_dashboard.problems.DashboardApiProblemMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.locale.LocaleMiddleware",
@@ -317,6 +319,8 @@ TOOLS = {"organizations": {"import_data_dir": ""}}
 # Encrypted fields
 FIELD_ENCRYPTION_KEY: bytes = get_field_encryption_key_from_file_or_env()
 
+# Celery passes the log level to spawned workers as a numeric string.
+celery_log_level = os.getenv("CELERY_LOG_LEVEL") or "INFO"
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
@@ -359,7 +363,7 @@ LOGGING = {
         },
         "celery.app.trace": {
             "handlers": ["console"],
-            "level": os.getenv("CELERY_LOG_LEVEL", "INFO"),
+            "level": int(celery_log_level) if celery_log_level.isdecimal() else celery_log_level,
         },
         # logging defaults to INFO, DEBUG logging is enabled in development using .envrc
         "dashboard": {
@@ -598,7 +602,7 @@ CORS_ALLOWED_ORIGINS = [
     os.environ.get("CORS_ALLOWED_DOMAIN", "https://dashboard.internet.nl"),
     "http://localhost:5173",
     "http://localhost:5174",
-    "http://192.168.1.207:5173"
+    "http://192.168.1.207:5173",
 ]
 
 # as soon as this is set, the vue post stuff doesn't work anymore.
@@ -637,6 +641,13 @@ STORAGES = {
         "BACKEND": "django.core.files.storage.FileSystemStorage",
         "OPTIONS": {"base_url": MEDIA_URL},
     },
+    # mandated by WSM
+    "map_data_cache": {
+        "BACKEND": "django.core.files.storage.FileSystemStorage",
+        "OPTIONS": {
+            "allow_overwrite": True,
+        },
+    },
 }
 
 # required from django 4.0
@@ -661,8 +672,10 @@ if not os.path.isdir(FULL_REPORT_STORAGE_DIR):
 
 
 # WSM settings
+DISABLE_CACHE = env_bool("DISABLE_CACHE")
 NETWORK_SUPPORTS_IPV4 = env_bool("NETWORK_SUPPORTS_IPV4", True)
 NETWORK_SUPPORTS_IPV6 = env_bool("NETWORK_SUPPORTS_IPV6", False)
+WEBSECMAP_PLUS_INSTALLED = False
 
 # Since Django 5.2, it's a good warning for beginning developers, it's noise if you're around for a while
 # https://adamj.eu/tech/2025/06/27/django-hide-development-server-warning/
@@ -688,6 +701,7 @@ SERVER_EMAIL = DEFAULT_FROM_EMAIL
 # Make integrations simple, in the same style of dashboard
 HEADLESS_SERVE_SPECIFICATION = True
 HEADLESS_SPECIFICATION_TEMPLATE_NAME = "openapi/allauth/openapi.html"
+HEADLESS_ADAPTER = "dashboard.allauth.headlessadapter.HeadlessAdapter"
 
 ACCOUNT_SIGNUP_ALLOWED = False
 

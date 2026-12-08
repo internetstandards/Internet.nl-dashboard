@@ -1,35 +1,4 @@
 # SPDX-License-Identifier: Apache-2.0
-from datetime import datetime, timezone
-from typing import Any, Dict, Optional
-
-from ninja import Schema
-
-
-class OperationResponseSchema(Schema):
-    success: bool = False
-    error: bool = False
-    message: str = ""
-    state: str = ""
-    data: Optional[Dict[Any, Any]] = None
-    timestamp: datetime | None = None
-
-
-def operation_response(
-    error: bool = False,
-    success: bool = False,
-    message: str = "",
-    data: Optional[Dict[Any, Any]] = None,
-) -> OperationResponseSchema:
-    return OperationResponseSchema(
-        error=error,
-        success=success,
-        message=message,
-        state="error" if error else "success",
-        data=data,
-        timestamp=datetime.now(timezone.utc),
-    )
-
-
 # WARNING! ORDERING IS RELEVANT!
 # Ordered sets of fields, that have a correct natural order that is maintained througout the application
 # The ordering is used in the spreadsheet export. The way the fields are ordered is relevant.
@@ -82,6 +51,11 @@ WEB_TLS_TLS_FIELDS = [
     "internet_nl_web_https_tls_ocsp",
     # june 2026
     "internet_nl_web_https_tls_extendedmastersecret",
+]
+
+WEB_TLS_PQ_FIELDS = [
+    # december 2027
+    "internet_nl_web_https_tls_pqkexsupport",
 ]
 
 WEB_TLS_CERTIFICATE_FIELDS = [
@@ -195,6 +169,11 @@ MAIL_TLS_TLS_FIELDS = [
     "internet_nl_mail_starttls_tls_extendedmastersecret",
 ]
 
+MAIL_TLS_PQ_FIELDS = [
+    # december 2027
+    "internet_nl_mail_starttls_tls_pqkexsupport",
+]
+
 MAIL_TLS_CERTIFICATE_FIELDS = [
     "internet_nl_mail_starttls_cert_chain",
     "internet_nl_mail_starttls_cert_pubkey",
@@ -293,6 +272,7 @@ FIELD_TO_CATEGORY_MAP = {
     "internet_nl_web_https_tls_0rtt": "category_web_tls_tls",
     "internet_nl_web_https_tls_ocsp": "category_web_tls_tls",
     "internet_nl_web_https_tls_extendedmastersecret": "category_web_tls_tls",
+    "internet_nl_web_https_tls_pqkexsupport": "category_web_tls_post_quantum",
     "internet_nl_web_https_cert_chain": "category_web_tls_certificate",
     "internet_nl_web_https_cert_pubkey": "category_web_tls_certificate",
     "internet_nl_web_https_cert_sig": "category_web_tls_certificate",
@@ -333,6 +313,7 @@ FIELD_TO_CATEGORY_MAP = {
     "internet_nl_mail_starttls_tls_clientreneg": "category_mail_starttls_tls",
     "internet_nl_mail_starttls_tls_0rtt": "category_mail_starttls_tls",
     "internet_nl_mail_starttls_tls_extendedmastersecret": "category_mail_starttls_tls",
+    "internet_nl_mail_starttls_tls_pqkexsupport": "category_mail_starttls_post_quantum",
     "internet_nl_mail_starttls_cert_chain": "category_mail_starttls_certificate",
     "internet_nl_mail_starttls_cert_pubkey": "category_mail_starttls_certificate",
     "internet_nl_mail_starttls_cert_sig": "category_mail_starttls_certificate",
