@@ -50,6 +50,7 @@ REJECTED = ("invalid", "unresolvable", "limit")
 LEASE = timedelta(minutes=15)
 NO_WORKER_LEASE = ""
 CHUNK_SIZE = 32
+DOMAIN_LIMIT_REASON = "The list domain limit has been reached."
 
 
 class BatchQueueUnavailable(DocumentedApiError):
@@ -286,6 +287,7 @@ def _initialize_items(batch: DomainBatch, token: str) -> None:
     if not _batch_is_running(batch, token) or batch.items.exists():
         return
     maximum = int(config.DASHBOARD_MAXIMUM_DOMAINS_PER_SPREADSHEET)
+    maximum_lists = int(config.DASHBOARD_MAXIMUM_LISTS_PER_SPREADSHEET)
     names = set()
     count = 0
     with transaction.atomic():
@@ -299,7 +301,7 @@ def _initialize_items(batch: DomainBatch, token: str) -> None:
                 count += 1
                 if count > maximum:
                     raise ValueError(f"This batch exceeds the configured input limit of {maximum} domains.")
-                if len(names) > int(config.DASHBOARD_MAXIMUM_LISTS_PER_SPREADSHEET):
+                if len(names) > maximum_lists:
                     raise ValueError("This spreadsheet exceeds the configured number of lists. Please split the file.")
                 entries.append(DomainBatchItem(batch=batch, position=count, **row))
             DomainBatchItem.objects.bulk_create(entries, batch_size=500)
@@ -311,6 +313,16 @@ def _initialize_items(batch: DomainBatch, token: str) -> None:
     batch.total = count
 
 
+def _normalize_batch_domain(raw_domain: str) -> str:
+    value = raw_domain.strip().lower().rstrip(".")
+    try:
+        domain = tldextract.extract(value).fqdn
+        valid = bool(domain and Url.is_valid_url(domain))
+    except (ValueError, UnicodeError):
+        return ""
+    return domain if valid and not any(character.isspace() for character in value) and "@" not in value else ""
+
+
 def _validate_batch(batch: DomainBatch, token: str) -> None:
     _initialize_items(batch, token)
     seen = {}
@@ -320,54 +332,53 @@ def _validate_batch(batch: DomainBatch, token: str) -> None:
         if item.domain and item.status != "duplicate":
             seen[(item.list_name, item.domain)] = item
     processed = batch.items.exclude(status="pending").count()
-    for item in batch.items.filter(status="pending").order_by("position").iterator(chunk_size=500):
+    pending = batch.items.filter(status="pending").order_by("position").iterator(chunk_size=500)
+    while items := list(islice(pending, CHUNK_SIZE)):
         if not _batch_is_running(batch, token):
             return
-        item.domain, item.reason = "", ""
-        value = item.raw_domain.strip().lower().rstrip(".")
-        try:
-            domain = tldextract.extract(value).fqdn
-            valid = bool(domain and Url.is_valid_url(domain))
-        except (ValueError, UnicodeError):
-            domain, valid = "", False
+        domains = [_normalize_batch_domain(item.raw_domain) for item in items]
         with transaction.atomic():
             Account.objects.filter(id=batch.account.id).update(name=F("name"))
             if not _batch_is_running(batch, token):
                 return
-            if not item.list_name or len(item.list_name) > 120:
-                item.status, item.reason = "invalid", "A list name of 1 to 120 characters is required."
-            elif not valid or any(character.isspace() for character in value) or "@" in value:
-                item.status, item.reason = "invalid", "Enter a valid domain name with a recognized extension."
-            elif any(len(tag) > TAG_MAX_LENGTH for tag in item.tags):
-                item.status, item.reason = "invalid", f"Tags may contain at most {TAG_MAX_LENGTH} characters."
-            else:
-                item.domain = domain
-                key = (item.list_name, domain)
-                if key in seen:
-                    original = seen[key]
-                    original.tags = list(dict.fromkeys((*original.tags, *item.tags)))
-                    original.save(update_fields=["tags"])
-                    if original.status in {"added", "existing_done"}:
-                        # A corrected row may supply tags for a domain added in an earlier
-                        # round. Apply those tags only after the next confirmation.
-                        item.status = "existing"
-                        seen[key] = item
-                    else:
-                        item.status = "duplicate"
+            for item, domain in zip(items, domains):
+                item.domain, item.reason = "", ""
+                if not item.list_name or len(item.list_name) > 120:
+                    item.status, item.reason = "invalid", "A list name of 1 to 120 characters is required."
+                elif not domain:
+                    item.status, item.reason = "invalid", "Enter a valid domain name with a recognized extension."
+                elif any(len(tag) > TAG_MAX_LENGTH for tag in item.tags):
+                    item.status, item.reason = "invalid", f"Tags may contain at most {TAG_MAX_LENGTH} characters."
                 else:
-                    seen[key] = item
-                    if item.list_name not in existing:
-                        urllist = (
-                            batch.urllist
-                            if batch.target_list
-                            else UrlList.objects.filter(
-                                account=batch.account, name=item.list_name, is_deleted=False
-                            ).first()
-                        )
-                        existing[item.list_name] = set(urllist.urls.values_list("url", flat=True)) if urllist else set()
-                    item.status = "existing" if domain in existing[item.list_name] else "valid"
-            item.save(update_fields=["domain", "status", "reason"])
-            processed += 1
+                    item.domain = domain
+                    key = (item.list_name, domain)
+                    if key in seen:
+                        original = seen[key]
+                        original.tags = list(dict.fromkeys((*original.tags, *item.tags)))
+                        original.save(update_fields=["tags"])
+                        if original.status in {"added", "existing_done"}:
+                            # A corrected row may supply tags for a domain added in an earlier
+                            # round. Apply those tags only after the next confirmation.
+                            item.status = "existing"
+                            seen[key] = item
+                        else:
+                            item.status = "duplicate"
+                    else:
+                        seen[key] = item
+                        if item.list_name not in existing:
+                            urllist = (
+                                batch.urllist
+                                if batch.target_list
+                                else UrlList.objects.filter(
+                                    account=batch.account, name=item.list_name, is_deleted=False
+                                ).first()
+                            )
+                            existing[item.list_name] = (
+                                set(urllist.urls.values_list("url", flat=True)) if urllist else set()
+                            )
+                        item.status = "existing" if domain in existing[item.list_name] else "valid"
+            DomainBatchItem.objects.bulk_update(items, ["domain", "status", "reason"])
+            processed += len(items)
             DomainBatch.objects.filter(id=batch.id, worker_token=token).update(processed=processed, updated_on=now())
     DomainBatch.objects.filter(id=batch.id, worker_token=token, status="running").update(
         status="review", message="Review the validation results before adding domains.", updated_on=now()
@@ -385,6 +396,36 @@ def resolve_domain(domain: str | None) -> tuple[bool, str]:
         return False, "DNS lookup failed or timed out. You can retry this domain."
 
 
+def _mark_target_list_overflow(
+    batch: DomainBatch, token: str, items: tuple[DomainBatchItem, ...], processed: int
+) -> int:
+    """Mark a whole chunk when all of its domains are new and the target list is full."""
+    with transaction.atomic():
+        Account.objects.filter(id=batch.account.id).update(name=F("name"))
+        current = (
+            DomainBatch.objects.select_related("urllist")
+            .only("status", "worker_token", "urllist__is_deleted")
+            .get(id=batch.id)
+        )
+        if current.worker_token != token or current.status != "running":
+            return 0
+        urllist = current.urllist
+        if not urllist or urllist.is_deleted:
+            raise ValueError("The target list was deleted. No further domains have been added.")
+        if urllist.urls.count() < int(config.DASHBOARD_MAXIMUM_DOMAINS_PER_LIST):
+            return 0
+        if urllist.urls.filter(url__in=(item.domain for item in items)).exists():
+            return 0
+
+        updated = batch.items.filter(id__in=(item.id for item in items)).update(
+            status="limit", reason=DOMAIN_LIMIT_REASON
+        )
+        DomainBatch.objects.filter(id=batch.id, worker_token=token).update(
+            processed=processed + updated, updated_on=now()
+        )
+        return updated
+
+
 def _add_batch(batch: DomainBatch, token: str) -> None:
     processed = batch.items.exclude(status__in=("valid", "existing")).count()
     with ThreadPoolExecutor(max_workers=8, thread_name_prefix="domain-import-dns") as pool:
@@ -400,6 +441,13 @@ def _add_batch(batch: DomainBatch, token: str) -> None:
                 )
                 if urllist and urllist.urls.count() >= int(config.DASHBOARD_MAXIMUM_DOMAINS_PER_LIST):
                     full_lists.add(name)
+            if batch.target_list and full_lists:
+                overflow = _mark_target_list_overflow(batch, token, items, processed)
+                if overflow:
+                    processed += overflow
+                    continue
+                if not _batch_is_running(batch, token):
+                    return
             # map yields results in input order, even when DNS replies arrive out of order.
             results = pool.map(
                 resolve_domain,
@@ -428,7 +476,7 @@ def _add_batch(batch: DomainBatch, token: str) -> None:
                         item.status = "existing_done"
                         add_tags_to_urls_in_urllist(existing_url, urllist, item.tags)
                     elif urllist.urls.count() >= int(config.DASHBOARD_MAXIMUM_DOMAINS_PER_LIST):
-                        item.status, item.reason = "limit", "The list domain limit has been reached."
+                        item.status, item.reason = "limit", DOMAIN_LIMIT_REASON
                     elif not resolves:
                         item.status, item.reason = "unresolvable", reason
                     else:
@@ -464,7 +512,7 @@ def _replace_list(batch: DomainBatch, token: str) -> None:
                     if not _batch_is_running(batch, token):
                         return
                     if prepared_count >= int(config.DASHBOARD_MAXIMUM_DOMAINS_PER_LIST):
-                        item.status, item.reason = "limit", "The list domain limit has been reached."
+                        item.status, item.reason = "limit", DOMAIN_LIMIT_REASON
                     elif not resolves:
                         item.status, item.reason = "unresolvable", reason
                     else:
@@ -487,7 +535,7 @@ def _replace_list(batch: DomainBatch, token: str) -> None:
         urllist.urls.clear()
         for position, item in enumerate(prepared.iterator()):
             if position >= maximum:
-                item.status, item.reason = "limit", "The list domain limit has been reached."
+                item.status, item.reason = "limit", DOMAIN_LIMIT_REASON
             else:
                 url = Url.add(item.domain)
                 urllist.urls.add(url)

@@ -121,7 +121,7 @@ def test_unsubscribe_requires_an_explicit_post_and_legacy_links_are_safe(account
     ), "Old email links should open confirmation."
     member.refresh_from_db()
     assert member.mail_send_mail_after_scan_finished, "Opening an email link must not change the subscription."
-    with patch("dashboard.internet_nl_dashboard.logic.mail.time.sleep"):
+    with patch("dashboard.internet_nl_dashboard.logic.mail.sleep"):
         response = client.post(
             "/api/v1/mail/unsubscriptions",
             {"feed": "scan_finished", "unsubscribe_code": token},

@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: Apache-2.0
 import logging
 import string
-import time
 from copy import deepcopy
 from datetime import datetime, timezone
 from random import choice
+from time import sleep
 from typing import Any, List
 
 from constance import config
@@ -290,7 +290,7 @@ def generate_unsubscribe_code() -> str:
 def unsubscribe(feed: str = "scan_finished", unsubscribe_code: str = ""):
     # deter brute force attacks, no random sleep time is need, as there is no pii involved.
     # example: https://dashboard.internet.nl/mail/unsubscribe/scan_finished/{{unsubscribe_code}}/
-    time.sleep(1)
+    sleep(1)
 
     if not unsubscribe_code:
         return {"unsubscribed": True}
