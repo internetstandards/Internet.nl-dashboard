@@ -533,12 +533,27 @@ if not DEBUG:
     CSRF_COOKIE_SECURE = True  # insecure by default
 
 if SENTRY_DSN := os.environ.get("SENTRY_DSN"):
-    # new sentry_sdk implementation, with hopes to also get exceptions from workers.
+    # Follow Sentry's migration guidance for send_default_pii=False.
+    sentry_request_filter = {
+        "mode": "denylist",
+        "terms": ["forwarded", "-ip", "remote-", "via", "-user"],
+    }
     sentry_sdk.init(  # pylint: disable=abstract-class-instantiated  # (following the documentation)  # type: ignore
         dsn=SENTRY_DSN,
         integrations=[CeleryIntegration(), DjangoIntegration(), RedisIntegration()],
         release=__version__,
-        send_default_pii=False,
+        data_collection={
+            "user_info": False,
+            "http_bodies": [],
+            "graphql": {"document": False, "variables": False},
+            "gen_ai": {"inputs": False, "outputs": False},
+            "mcp": {"inputs": False, "outputs": False},
+            "database_query_data": False,
+            "queues": False,
+            "http_headers": {"request": sentry_request_filter},
+            "cookies": sentry_request_filter,
+            "url_query_params": sentry_request_filter,
+        },
     )
 
 SENTRY_ORGANIZATION = os.environ.get("SENTRY_ORGANIZATION", "internet-cleanup-foundation")
