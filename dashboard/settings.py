@@ -125,6 +125,7 @@ INSTALLED_APPS = [
     "websecmap.organizations",  # Url
     "websecmap.scanners",  # Endpoint, EndpointGenericScan, UrlGenericScan
     "websecmap.reporting",  # Various reporting functions (might be not needed)
+    "websecmap.page_rating",  # Required by Web Security Map's PostgreSQL grants.
     "websecmap.map",  # because some scanners are intertwined with map configurations. That needs to go.
     "websecmap.change_requests",  # does have some references to it, cannot migrate in acceptance environment otherwise
     # this wants to exist when changing periodic tasks.
