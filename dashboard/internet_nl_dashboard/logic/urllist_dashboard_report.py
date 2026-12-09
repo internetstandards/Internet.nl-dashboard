@@ -50,8 +50,8 @@ from dashboard.internet_nl_dashboard.models import AccountInternetNLScan, UrlLis
 
 log = logging.getLogger(__package__)
 
-urllist_report_content = {
-    "mail": ["internet_nl_mail_dashboard_overall_score"]
+MAIL_REPORT_CONTENT = (
+    ["internet_nl_mail_dashboard_overall_score"]
     + MAIL_CATEGORIES
     + MAIL_IPV6_FIELDS
     + MAIL_DNSSEC_FIELDS
@@ -61,17 +61,12 @@ urllist_report_content = {
     + MAIL_TLS_DANE_FIELDS
     + MAIL_AUTH_FIELDS
     + MAIL_RPKI_FIELDS
-    + MAIL_LEGACY_FIELDS,
-    "mail_dashboard": ["internet_nl_mail_dashboard_overall_score"]
-    + MAIL_CATEGORIES
-    + MAIL_IPV6_FIELDS
-    + MAIL_DNSSEC_FIELDS
-    + MAIL_TLS_CERTIFICATE_FIELDS
-    + MAIL_TLS_TLS_FIELDS
-    + MAIL_TLS_DANE_FIELDS
-    + MAIL_AUTH_FIELDS
-    + MAIL_RPKI_FIELDS
-    + MAIL_LEGACY_FIELDS,
+    + MAIL_LEGACY_FIELDS
+)
+
+urllist_report_content = {
+    "mail": MAIL_REPORT_CONTENT,
+    "mail_dashboard": MAIL_REPORT_CONTENT,
     "web": ["internet_nl_web_overall_score"]
     + WEB_IPV6_CATEGORY
     + WEB_IPV6_FIELDS
