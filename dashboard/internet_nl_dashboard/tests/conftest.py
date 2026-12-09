@@ -2,7 +2,6 @@
 from pathlib import Path
 
 import pytest
-import redis
 from django.apps import apps
 from websecmap.reporting.time_cache import CACHE
 from websecmap.scanners_common.tests import enable_scanners
@@ -17,15 +16,6 @@ def default_scan_metadata(db):
         scanner.creates_scan_types.update(include_in_report=True, show_in_frontend=True)
     CACHE.pop("backend_scanmetadata", None)
     return scanners
-
-
-@pytest.fixture
-def redis_server():
-    r = redis.Redis()
-    try:
-        r.ping()
-    except redis.exceptions.ConnectionError:
-        pytest.skip("redis server not running")
 
 
 @pytest.fixture

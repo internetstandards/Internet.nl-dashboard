@@ -77,7 +77,8 @@ def setup_test():
     template.save()
 
 
-def test_send_scan_finished_mails(db) -> None:
+def test_send_scan_finished_mails(db, monkeypatch) -> None:
+    monkeypatch.setattr("dashboard.internet_nl_dashboard.logic.mail.sleep", lambda _: None)
     setup_test()
 
     accountinternetnlscan = AccountInternetNLScan.objects.first()

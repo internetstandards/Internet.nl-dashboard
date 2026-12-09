@@ -114,7 +114,7 @@ def test_suggest_subdomains_http(db, client):
 
 
 @override_config(DASHBOARD_MAXIMUM_DOMAINS_PER_LIST=5000)
-def test_add_domains_from_raw_user_data(db, current_path, redis_server):
+def test_add_domains_from_raw_user_data(db, current_path):
     """
     Add 1000 domains, which should be very fast.
 
@@ -349,7 +349,7 @@ def test_retrieve_possible_urls_from_unfiltered_input_speed() -> None:
     assert time < 1.5  # it's 0.102 on a dev machine for 25k
 
 
-def test_urllists(db, redis_server) -> None:
+def test_urllists(db) -> None:
     account, created = Account.objects.all().get_or_create(name="test")
 
     list_1 = get_or_create_list_by_name(account, "test list 1")
@@ -476,7 +476,7 @@ def u(url: str) -> int:
     return Url.objects.all().filter(url=url).first().id
 
 
-def test_delete_url_from_urllist(db, redis_server):
+def test_delete_url_from_urllist(db):
     a1, _ = Account.objects.all().get_or_create(name="a1")
     a2, _ = Account.objects.all().get_or_create(name="a2")
     l1 = get_or_create_list_by_name(a1, "l1")

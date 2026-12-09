@@ -22,7 +22,7 @@ from dashboard.internet_nl_dashboard.models import Account, DashboardUser, Tagge
 path = Path(__file__).parent
 
 
-def test_spreadsheet(db, redis_server) -> None:
+def test_spreadsheet(db) -> None:
     # Since logs are tied to a user, make sure there is one.
     test_user = User.objects.all().create(username="test")
     test_user.save()

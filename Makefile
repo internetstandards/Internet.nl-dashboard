@@ -133,10 +133,11 @@ endif
 
 ## QA
 tests = .
+testjobs ?= 4
 test: ${src} ${app}
 	# run testsuite
-	DJANGO_SETTINGS_MODULE=${app_name}.settings ${env} coverage run --include '${app_name}/*' --omit '*migrations*' \
-		-m pytest --no-migrations -k 'not integration and not system and ${tests}' ${testargs}
+	DJANGO_SETTINGS_MODULE=${app_name}.settings ${env} pytest -n ${testjobs} --cov --cov-report= \
+		--no-migrations -k 'not integration and not system and ${tests}' ${testargs}
 	# generate coverage
 	${env} coverage report
 	# and pretty html

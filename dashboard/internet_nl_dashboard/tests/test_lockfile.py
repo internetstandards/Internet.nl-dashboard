@@ -1,6 +1,4 @@
 # SPDX-License-Identifier: Apache-2.0
-from time import sleep
-
 from freezegun import freeze_time
 
 from dashboard.lockfile import lock_expired, remove_lock, temporary_file_lock
@@ -17,9 +15,8 @@ def test_lockfile(mocker):
     with freeze_time("2020-01-01") as frozen_datetime:
 
         # Cannot open the same lock when it's open:
-        if temporary_file_lock("test1"):
-            sleep(1)
-            assert temporary_file_lock("test1") is False
+        assert temporary_file_lock("test1") is True, "The first caller should acquire the lock."
+        assert temporary_file_lock("test1") is False, "A second caller should be denied while the lock is held."
 
         # Remove it and then claim it:
         remove_lock("test1")
