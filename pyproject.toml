@@ -1,3 +1,6 @@
+[tool.uv]
+exclude-dependencies = ["orjson"]
+
 [tool.vulture]
 exclude = ["tests/"]
 ignore_decorators = ["@app.route", "@require_*"]

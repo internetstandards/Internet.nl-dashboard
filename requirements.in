@@ -8,8 +8,11 @@
 # - no requirements that are already provided by websecmap itself
 # - no version pinning, unless it is required and explained
 
-# to update websecmap, update the SHA hash and run: make update_requirement_websecmap
-websecmap @ git+https://gitlab.com/internet-cleanup-foundation/web-security-map@69bb06cadb9bef1d66d27322aa6625d2a0e3772d
+# Keep the Web Security Map revision in sync with requirements-dev.in, then run make requirements.
+websecmap @ git+https://gitlab.com/internet-cleanup-foundation/web-security-map@caf3ff21ebcca91000a8b1314a255289bdf0e9f1
+
+# The dashboard and its dependencies still import orjson.
+meteorjson[orjson]
 
 django-otp
 django-picklefield
