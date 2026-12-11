@@ -195,7 +195,7 @@ defusedxml==0.7.1
     #   odfpy
     #   python3-openid
 diff-match-patch==20241021
-    # viatest_http_responses
+    # via
     #   -c requirements.txt
     #   django-import-export
 dill==0.4.1
@@ -495,6 +495,15 @@ mdurl==0.1.2
     # via
     #   -c requirements.txt
     #   markdown-it-py
+meteorjson[orjson]==3.13.0
+    # via
+    #   -c requirements.txt
+    #   meteorjson-orjson
+    #   websecmap
+meteorjson-orjson==0.1.0
+    # via
+    #   -c requirements.txt
+    #   meteorjson
 moto[s3]==5.2.7
     # via -r requirements-dev.in
 msgpack==1.2.3
@@ -544,10 +553,6 @@ openpyxl==3.0.10
     # via
     #   -c requirements.txt
     #   pyexcel-xlsx
-    #   websecmap
-orjson==3.13.0
-    # via
-    #   -c requirements.txt
     #   websecmap
 osm2geojson==0.3.2
     # via
@@ -852,7 +857,7 @@ s3transfer==0.19.3
     # via
     #   -c requirements.txt
     #   boto3
-sentry-sdk==3.0.2
+sentry-sdk==3.1.0
     # via
     #   -c requirements.txt
     #   websecmap
@@ -1056,7 +1061,7 @@ wcwidth==0.9.6
     # via
     #   -c requirements.txt
     #   prompt-toolkit
-websecmap @ git+https://gitlab.com/internet-cleanup-foundation/web-security-map@69bb06cadb9bef1d66d27322aa6625d2a0e3772d
+websecmap @ git+https://gitlab.com/internet-cleanup-foundation/web-security-map@caf3ff21ebcca91000a8b1314a255289bdf0e9f1
     # via
     #   -c requirements.txt
     #   -r requirements-dev.in

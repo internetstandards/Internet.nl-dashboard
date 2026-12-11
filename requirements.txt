@@ -264,6 +264,13 @@ maxminddb==3.3.0
     # via geoip2
 mdurl==0.1.2
     # via markdown-it-py
+meteorjson[orjson]==3.13.0
+    # via
+    #   -r requirements.in
+    #   meteorjson-orjson
+    #   websecmap
+meteorjson-orjson==0.1.0
+    # via meteorjson
 msgpack==1.2.3
     # via kombu
 multidict==7.2.1
@@ -295,8 +302,6 @@ openpyxl==3.0.10
     #   websecmap
 orderly-set==5.5.0
     # via deepdiff
-orjson==3.13.0
-    # via websecmap
 osm2geojson==0.3.2
     # via websecmap
 packaging==26.3
@@ -440,7 +445,7 @@ rich==15.0.0
     # via websecmap
 s3transfer==0.19.3
     # via boto3
-sentry-sdk==3.0.2
+sentry-sdk==3.1.0
     # via websecmap
 setuptools==80.10.2
     # via websecmap
@@ -528,7 +533,7 @@ wassima==2.1.5
     # via niquests
 wcwidth==0.9.6
     # via prompt-toolkit
-websecmap @ git+https://gitlab.com/internet-cleanup-foundation/web-security-map@69bb06cadb9bef1d66d27322aa6625d2a0e3772d
+websecmap @ git+https://gitlab.com/internet-cleanup-foundation/web-security-map@caf3ff21ebcca91000a8b1314a255289bdf0e9f1
     # via -r requirements.in
 wikidata @ https://gitlab.com/internet-cleanup-foundation/python-wikidata/-/archive/10e917f391d6670d0fcda73e819626dbaed02004/python-wikidata-10e917f391d6670d0fcda73e819626dbaed02004.tar.gz
     # via websecmap

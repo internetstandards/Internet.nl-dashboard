@@ -275,7 +275,7 @@ ${uv}:
 python: ${python}
 
 mypy: ${app} ## Check for type issues with mypy
-	${python} -m mypy --check dashboard
+	${python} -m mypy --check-untyped-defs dashboard
 
 vulture: ${app} ## Check for unused code
 	${python} -m vulture ${pysrcdirs}

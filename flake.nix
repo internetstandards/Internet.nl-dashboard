@@ -1,9 +1,11 @@
 {
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs?ref=nixos-unstable";
+    # Keep uv current enough for the project dependency exclusions.
+    nixpkgs-uv.url = "github:NixOS/nixpkgs/c8885d2a398f53541d10ffc942829889bb43c941";
   };
 
-  outputs = { self, nixpkgs, flake-utils }:
+  outputs = { self, nixpkgs, nixpkgs-uv, flake-utils }:
     flake-utils.lib.eachDefaultSystem (system:
         let
         pkgs = import nixpkgs {
@@ -70,7 +72,7 @@
               libxml2
               libxcrypt
 
-              uv
+              nixpkgs-uv.legacyPackages.${system}.uv
               docsTexlive
               dejavu_fonts
               liberation_ttf
