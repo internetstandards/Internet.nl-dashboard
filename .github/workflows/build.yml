@@ -5,14 +5,22 @@ on:
   push:
     branches:
       - main
+  release:
+    types: [published]
 
 jobs:
   build:
+    if: >-
+      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+      github.event_name == 'pull_request' ||
+      (github.event_name == 'release' && github.event.release.prerelease == false)
     permissions:
       contents: read
       packages: write
       pull-requests: write
     environment: Default
+    env:
+      DASHBOARD_IMAGE: ghcr.io/internetstandards/dashboard
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -50,15 +58,23 @@ jobs:
         run: make test
       - name: build image
         run: |
-          make image build_args="--build-arg=VERSION=$(git describe --tags --abbrev=0)-$(git log -1 --pretty=format:%h)"
+          make image docker_image_name="$DASHBOARD_IMAGE:latest" \
+            build_args="--build-arg=VERSION=$(git describe --tags --abbrev=0)-$(git log -1 --pretty=format:%h)"
       - name: Login to GitHub Container Registry
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'release'
         uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Push image to GitHub Container Registry
+      - name: Push latest and staging images
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
-          make push_image
+          docker tag "$DASHBOARD_IMAGE:latest" "$DASHBOARD_IMAGE:staging"
+          make push_image docker_image_name="$DASHBOARD_IMAGE:latest"
+          make push_image docker_image_name="$DASHBOARD_IMAGE:staging"
+      - name: Push live image
+        if: github.event_name == 'release'
+        run: |
+          docker tag "$DASHBOARD_IMAGE:latest" "$DASHBOARD_IMAGE:live"
+          make push_image docker_image_name="$DASHBOARD_IMAGE:live"
